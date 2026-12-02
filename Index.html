@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  body { background: #0f111a; color: #fff; font-family: sans-serif; text-align: center; padding: 8px; margin: 0; overflow-x: hidden; touch-action: pan-y; }
+  .box { background: #1a1d2e; border: 2px solid #f59e0b; border-radius: 14px; padding: 10px; max-width: 395px; margin: auto; }
+  .top { display: flex; justify-content: space-between; background: #121420; padding: 6px 8px; border-radius: 8px; font-size: 12px; margin-bottom: 4px; align-items: center; }
+  .sub-top { background: #1f1624; border: 1px solid #4a2545; padding: 4px 8px; border-radius: 6px; font-size: 11px; margin-bottom: 6px; font-weight: bold; }
+  .nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-bottom: 8px; }
+  .nav button { background: #262b42; color: #fff; border: none; padding: 5px 2px; border-radius: 5px; font-size: 10px; font-weight: bold; transition: transform 0.1s; }
+  .nav button:active { transform: scale(0.95); }
+  .nav button.active { background: #f59e0b; color: #000; }
+  .bet-bar { margin: 6px 0; font-size: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; align-items: center; }
+  button { background: #f59e0b; color: #000; border: none; padding: 6px 10px; font-size: 12px; font-weight: bold; border-radius: 6px; margin: 2px; cursor: pointer; transition: filter 0.15s; }
+  button:hover:not(:disabled) { filter: brightness(1.15); }
+  button:disabled { background: #333; color: #777; cursor: not-allowed; }
+  .b-blue { background: #3b82f6; color: #fff; padding: 4px 7px; }
+  .b-green { background: #22c55e; color: #000; }
+  .b-red { background: #ef4444; color: #fff; }
+  .b-dark { background: #2d334d; color: #ccc; font-size: 11px; padding: 5px 7px; }
+  .reels-row { display: flex; justify-content: center; align-items: center; gap: 6px; margin: 8px 0; }
+  .reels { display: flex; gap: 5px; font-size: 32px; }
+  .slot { background: #262b42; padding: 8px; border-radius: 8px; width: 44px; transition: transform 0.1s; }
+  .slot.spin { animation: slotShake 0.06s infinite; }
+  @keyframes slotShake { 0%{transform:translateY(0)} 50%{transform:translateY(-3px)} 100%{transform:translateY(0)} }
+  .trash-bin { font-size: 22px; cursor: pointer; padding: 5px; border-radius: 8px; background: #141724; border: 1px dashed #444; transition: transform 0.2s; }
+  .trash-bin:hover { transform: rotate(-10deg) scale(1.1); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; max-width: 190px; margin: 6px auto; }
+  .cell { background: #262b42; height: 46px; font-size: 18px; color: #fff; border-radius: 6px; border: none; cursor: pointer; transition: background 0.2s; }
+  .cell:disabled { cursor: default; }
+  .cards { background: #123524; padding: 8px; border-radius: 8px; margin: 6px 0; font-size: 15px; }
+  .poker-row { display: flex; justify-content: center; gap: 4px; margin: 6px 0; flex-wrap: wrap; }
+  .p-card { background: #fff; color: #000; padding: 7px 3px; border-radius: 5px; width: 44px; font-weight: bold; font-size: 13px; border: 2px solid #555; cursor: pointer; transition: transform 0.15s, border-color 0.15s; display: inline-block; }
+  .p-card.held { border-color: #22c55e; background: #dcfce7; transform: translateY(-4px); }
+  .p-card.red { color: #ef4444; }
+  .p-card.hidden-card { background: #1a1d2e; color: #1a1d2e; border-color: #f59e0b; }
+  .plinko-box { background: #121420; padding: 8px; border-radius: 8px; font-family: monospace; font-size: 12px; margin: 6px 0; }
+  .plinko-slots { display: flex; justify-content: space-around; margin-top: 6px; font-weight: bold; font-size: 11px; }
+  .plinko-slots span.hit { color: #f59e0b; text-shadow: 0 0 8px #f59e0b; }
+  #msg { font-size: 12px; min-height: 18px; margin: 6px 0; color: #4ade80; font-weight: bold; transition: color 0.2s; }
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.2s; }
+  @keyframes fadeIn { from{opacity:0; transform:translateY(-4px)} to{opacity:1; transform:translateY(0)} }
+  #ending-screen { display: none; background: #d1d5db; color: #111; border: 3px solid #fff; padding: 18px; border-radius: 12px; margin-top: 12px; overflow: hidden; }
+  .stage { position: relative; height: 120px; background: #e5e7eb; border-bottom: 3px solid #6b7280; margin: 12px 0; overflow: hidden; }
+  .bin-prop { position: absolute; bottom: 0; left: 25px; font-size: 50px; z-index: 2; }
+  #spamton-actor { position: absolute; bottom: 0; left: 32px; width: 60px; z-index: 1; }
+  @keyframes escapeAnim { 0% { transform: translate(0, 20px); opacity: 0; } 20% { transform: translate(0, -35px); opacity: 1; } 35% { transform: translate(35px, 0); } 100% { transform: translate(380px, -10px); } }
+  .run-away { animation: escapeAnim 3.2s ease-in forwards; }
+  .ach-toast { position: fixed; top: 10px; left: 50%; transform: translateX(-50%) translateY(-100px); background: #f59e0b; color: #000; padding: 8px 16px; border-radius: 8px; font-weight: bold; font-size: 13px; z-index: 999; transition: transform 0.4s; box-shadow: 0 4px 12px rgba(0,0,0,0.5); }
+  .ach-toast.show { transform: translateX(-50%) translateY(0); }
+  .spamton-shop { background: #1a1a2e; border: 2px solid #7c3aed; border-radius: 12px; padding: 12px; margin: 8px 0; text-align: left; }
+  .spamton-shop h3 { color: #a78bfa; margin: 4px 0; }
+  .spamton-item { background: #262b42; border-radius: 8px; padding: 8px; margin: 6px 0; display: flex; justify-content: space-between; align-items: center; }
+  .win-chance { font-size: 10px; color: #4ade80; margin-left: 4px; }
+  .spamton-hole { background: #1a1a1a; border: 2px solid #333; border-radius: 50%; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 28px; cursor: pointer; position: relative; overflow: hidden; transition: background 0.1s; }
+  .spamton-hole:active { transform: scale(0.95); }
+  .semion-table { background: #0d4f2b; border: 4px solid #8b5a2b; border-radius: 50%; width: 300px; height: 180px; margin: 10px auto; display: flex; flex-direction: column; justify-content: center; align-items: center; position: relative; }
+  .semion-avatar { font-size: 30px; position: absolute; top: 10px; }
+</style>
+</head>
+<body>
+<div class="box" id="main-ui">
+  <div class="top">
+    <span>💰 <b id="bal">5000</b></span>
+    <span>🏦 <b id="debt">30000</b>/30000</span>
+    <span id="buff-badge" style="color:#f472b6; font-size:11px;"></span>
+    <span style="cursor:pointer;" onclick="toggleSound()" id="sound-btn" title="Звук">🔊</span>
+  </div>
+  <div class="sub-top" id="debt-timer">⏳ Вернуть долг за: 10:00</div>
+  <div class="nav">
+    <button id="n-slots" class="active" onclick="tab('slots')">🎰 Слоты</button>
+    <button id="n-plinko" onclick="tab('plinko')">🟢 Плинко</button>
+    <button id="n-mines" onclick="tab('mines')">💣 Сапёр</button>
+    <button id="n-peng" onclick="tab('peng')">🐧 Льдины</button>
+    <button id="n-roul" onclick="tab('roul')">🎡 Рулетка</button>
+    <button id="n-crash" onclick="tab('crash')">🚀 Ракета</button>
+    <button id="n-bj" onclick="tab('bj')">🃏 21</button>
+    <button id="n-dice" onclick="tab('dice')">🎲 Кости</button>
+    <button id="n-wheel" onclick="tab('wheel')">🎯 Колесо</button>
+    <button id="n-coin" onclick="tab('coin')">🪙 Монетка</button>
+    <button id="n-cups" onclick="tab('cups')">🥤 Стаканы</button>
+    <button id="n-tower" onclick="tab('tower')">🗼 Башня</button>
+    <button id="n-poker" onclick="tab('poker')">♠️ Покер</button>
+    <button id="n-semion" onclick="tab('semion')">🕴️ Семён</button>
+    <button id="n-high" onclick="tab('high')">💎 Хайролл</button>
+    <button id="n-spamton" onclick="tab('spamton')">🔨 Спамтон</button>
+  </div>
+  <div class="bet-bar">
+    Ставка: <b id="bet">100</b>
+    <span class="win-chance" id="win-chance"></span>
+    <button class="b-blue" onclick="chBet(-50)">-50</button>
+    <button class="b-blue" onclick="chBet(-1)">-1</button>
+    <button class="b-blue" onclick="chBet(1)">+1</button>
+    <button class="b-blue" onclick="chBet(50)">+50</button>
+    <button class="b-blue" onclick="chBet(500)">+500</button>
+    <button class="b-red" onclick="allIn()">ALL IN</button>
+  </div>
+  <div id="p-slots" class="panel active">
+  <div class="reels-row">
+    <div class="reels"><div class="slot" id="s1">🍒</div><div class="slot" id="s2">🍋</div><div class="slot" id="s3">7️⃣</div></div>
+    <div class="trash-bin" onclick="openSpamtonShop()" title="Мусорка">🗑️</div>
+  </div>
+  <button onclick="spin()">КРУТИТЬ</button>
+  <button class="b-dark" onclick="autoSpin()">🎰 x10</button>
+</div>
+<div id="p-plinko" class="panel">
+  <div class="plinko-box">
+    <div id="pl-ball">⚪ Готов к броску</div>
+    <div style="color:#666; letter-spacing:4px; margin:4px 0;">• • •<br>• • • •<br>• • • • •</div>
+    <div class="plinko-slots" id="pl-slots"><span>x5</span><span>x2</span><span>x0.5</span><span>x0.2</span><span>x0.5</span><span>x2</span><span>x5</span></div>
+  </div>
+  <button onclick="playPlinko()">БРОСИТЬ ШАРИК</button>
+</div>
+<div id="p-mines" class="panel">
+  <div class="grid" id="m-grid"></div>
+  <button id="m-start" onclick="startMines()">СТАРТ</button>
+  <button id="m-cash" class="b-green" onclick="cashMines()" style="display:none">ЗАБРАТЬ (<span id="m-win">0</span>)</button>
+</div>
+<div id="p-peng" class="panel">
+  <div style="font-size:20px; margin:6px 0;" id="peng-info">🐧 Шаг 0/5 (x1.0)</div>
+  <button id="p-start" onclick="startPeng()">ПЕРЕПРАВА</button>
+  <div id="p-btns" style="display:none">
+    <button class="b-blue" onclick="stepPeng()">⬅️ Лево</button>
+    <button class="b-blue" onclick="stepPeng()">Право ➡️</button><br>
+    <button class="b-green" id="p-cash" onclick="cashPeng()" style="display:none">ЗАБРАТЬ (<span id="p-win">0</span>)</button>
+  </div>
+</div>
+<div id="p-roul" class="panel">
+  <div style="font-size:22px; margin:6px 0;" id="r-res">🎡 Ждём ставку</div>
+  <button class="b-red" onclick="playRoul('red')">Красное (x2)</button>
+  <button class="b-dark" onclick="playRoul('black')">Чёрное (x2)</button>
+  <button class="b-green" onclick="playRoul('zero')">Зеро (x35)</button>
+</div>
+<div id="p-crash" class="panel">
+  <div style="font-size:24px; margin:6px 0;" id="c-mult">🚀 x1.0</div>
+  <button id="c-start" onclick="startCrash()">ЗАПУСК</button>
+  <button id="c-cash" class="b-green" onclick="cashCrash()" style="display:none">ЗАБРАТЬ (<span id="c-win">0</span>)</button>
+</div>
+<div id="p-bj" class="panel">
+  <div class="cards">Дилер: <b id="bj-d">?</b> | Ты: <b id="bj-p">0</b></div>
+  <button id="bj-start" onclick="startBJ()">РАЗДАТЬ</button>
+  <div id="bj-btns" style="display:none">
+    <button class="b-blue" onclick="hitBJ()">ЕЩЁ</button>
+    <button class="b-green" onclick="standBJ()">ХВАТИТ</button>
+  </div>
+</div>
+<div id="p-dice" class="panel">
+  <div>Шанс: <b id="d-ch">50</b>% (Множитель: <b id="d-mu">x1.9</b>)</div>
+  <input type="range" id="d-rng" min="5" max="95" value="50" oninput="updDice()" style="width:80%; margin:6px 0;"><br>
+  <button onclick="playDice()">БРОСИТЬ КУБИК</button>
+</div>
+<div id="p-wheel" class="panel">
+  <div style="font-size:24px; margin:6px 0;" id="w-res">🎯 Крути барабан!</div>
+  <button onclick="playWheel()">КРУТИТЬ КОЛЕСО</button>
+</div>
+<div id="p-coin" class="panel">
+  <div style="font-size:20px; margin:6px 0;" id="cn-info">🪙 Серия: 0 (x1.0)</div>
+  <button class="b-blue" onclick="flipCoin('Орёл')">🦅 Орёл</button>
+  <button class="b-blue" onclick="flipCoin('Решка')">👑 Решка</button><br>
+  <button class="b-green" id="cn-cash" onclick="cashCoin()" style="display:none">ЗАБРАТЬ (<span id="cn-win">0</span>)</button>
+</div>
+<div id="p-cups" class="panel">
+  <div style="font-size:13px; margin-bottom:4px;">Где шарик? (x2.8)</div>
+  <button style="font-size:22px;" onclick="playCup(0)">🥤</button>
+  <button style="font-size:22px;" onclick="playCup(1)">🥤</button>
+  <button style="font-size:22px;" onclick="playCup(2)">🥤</button>
+</div>
+<div id="p-tower" class="panel">
+  <div style="font-size:18px; margin:6px 0;" id="tw-info">🗼 Этаж 0/5 (x1.0)</div>
+  <button id="tw-start" onclick="startTower()">ВОЙТИ В БАШНЮ</button>
+  <div id="tw-btns" style="display:none">
+    <button class="b-blue" onclick="stepTower()">🚪 1</button>
+    <button class="b-blue" onclick="stepTower()">🚪 2</button>
+    <button class="b-blue" onclick="stepTower()">🚪 3</button><br>
+    <button class="b-green" id="tw-cash" onclick="cashTower()" style="display:none">ЗАБРАТЬ (<span id="tw-win">0</span>)</button>
+  </div>
+</div>
+<div id="p-poker" class="panel">
+  <div class="poker-row" id="pk-row"></div>
+  <button id="pk-deal" onclick="dealPoker()">РАЗДАТЬ (5 КАРТ)</button>
+  <button id="pk-draw" class="b-green" onclick="drawPoker()" style="display:none">ОБМЕНЯТЬ</button>
+</div>
+<div id="p-semion" class="panel">
+  <div class="semion-table">
+    <div class="semion-avatar">🕴️ Семён</div>
+    <div id="semion-hand" style="font-size:24px; margin-top:20px;">🂠 🂠</div>
+    <div style="font-size:12px; color:#aaa; margin-top:5px;" id="semion-status">Ждёт раздачи</div>
+  </div>
+  <div class="cards">
+    Твои карты: <b id="semion-mine">-</b><br>
+    Банк: <b id="semion-pot">0</b>
+  </div>
+  <button id="semion-start" onclick="startSemion()">РАЗДАТЬ КАРТЫ</button>
+  <div id="semion-actions" style="display:none;">
+    <button class="b-green" onclick="semionAction('check')">Чек</button>
+    <button class="b-blue" onclick="semionAction('raise')">Рейз +100</button>
+    <button class="b-red" onclick="semionAction('fold')">Пас</button>
+  </div>
+</div>
+<div id="p-high" class="panel">
+  <div style="font-size:14px; margin:6px 0;">💎 Риск-автомат: шанс 25% на <b>x4.5</b>!</div>
+  <button onclick="playHigh()">ИСПЫТАТЬ УДАЧУ</button>
+</div>
+<div id="p-spamton" class="panel">
+  <div style="font-size:16px; margin:6px 0;">🔨 УБЕЙ СПАМТОНА!</div>
+  <div style="font-size:12px; margin-bottom:6px;">⏱ <b id="sp-time">30</b>с | 💰 <b id="sp-score">0</b> | 🏆 Рекорд: <b id="sp-record">0</b></div>
+  <div class="grid" id="sp-grid" style="grid-template-columns: repeat(3, 1fr); max-width: 220px;"></div>
+  <button id="sp-start" onclick="startSpamtonGame()">НАЧАТЬ ОХОТУ</button>
+  <button class="b-green" id="sp-cash" onclick="cashSpamtonGame()" style="display:none">ЗАБРАТЬ (<span id="sp-win">0</span>)</button>
+    </div>
+      <div id="msg">У тебя долг 30 000! Верни за 10 минут!</div>
+  <div style="border-top:1px solid #333; padding-top:6px; margin-top:6px;">
+    <button class="b-dark" onclick="repay(1000)">💸 -1000</button>
+    <button class="b-dark" onclick="repay(5000)">💸 -5000</button>
+    <button class="b-dark" onclick="repay(30000)">💸 Всё</button>
+    <button class="b-dark" onclick="openModal('shop')">🏪 Магазин</button>
+    <button class="b-dark" onclick="openModal('hof')">🏆 Зал (<span id="hof-cnt">0</span>/7)</button>
+    <button class="b-dark" onclick="openModal('stats')">📊 Стата</button>
+    <button class="b-dark" onclick="quest()">🎁 Бонус</button>
+    <button class="b-dark" onclick="openMultiplayer()">👥 Мульти</button>
+    <button class="b-dark" onclick="tryExit()">🚪 Уйти</button>
+    <button class="b-red" style="font-size:10px; padding:4px 6px;" onclick="hardReset()">🔄</button>
+  </div>
+</div>
+<div class="box" id="modal-box" style="display:none; margin-top:8px; border-color:#3b82f6;">
+  <h3 id="mod-title" style="margin:4px 0;">МАГАЗИН</h3>
+  <div id="mod-body" style="font-size:12px; text-align:left; margin:8px 0;"></div>
+  <button class="b-red" onclick="closeModal()">ЗАКРЫТЬ</button>
+</div>
+<div class="box" id="spamton-modal" style="display:none; margin-top:8px; border-color:#7c3aed;">
+  <h3 style="color:#a78bfa; margin:4px 0;">🗑️ ЛАВКА СПАМТОНА</h3>
+  <div class="spamton-shop">
+    <div style="font-size:11px; color:#aaa; margin-bottom:8px;">🕶️ СПАМТОН: ЭЙ! [ЛУЧШИЕ ЦЕНЫ] ТОЛЬКО СЕГОДНЯ!</div>
+    <div id="spamton-items"></div>
+  </div>
+  <button class="b-red" onclick="closeSpamtonShop()">УЙТИ</button>
+</div>
+<div class="box" id="ending-screen">
+  <h2 id="end-title">КОНЦОВКА</h2>
+  <div class="stage" id="spamton-stage" style="display:none;">
+    <div class="bin-prop">🗑️</div>
+    <div id="spamton-actor">
+      <svg viewBox="0 0 16 20" width="60" height="75" shape-rendering="crispEdges">
+        <rect x="4" y="0" width="8" height="3" fill="#111"/><rect x="3" y="2" width="10" height="2" fill="#111"/>
+        <rect x="4" y="4" width="8" height="6" fill="#fff"/><rect x="5" y="5" width="3" height="2" fill="#ff69b4"/>
+        <rect x="9" y="5" width="3" height="2" fill="#ffea00"/><rect x="11" y="7" width="4" height="1" fill="#fff"/>
+        <rect x="6" y="8" width="5" height="1" fill="#000"/><rect x="3" y="10" width="10" height="6" fill="#111"/>
+        <rect x="7" y="10" width="2" height="5" fill="#ef4444"/><rect x="5" y="16" width="2" height="4" fill="#111"/>
+        <rect x="9" y="16" width="2" height="4" fill="#111"/>
+      </svg>
+      <div style="position:absolute; top:25px; right:-16px; font-size:22px;">💰</div>
+    </div>
+  </div>
+  <p id="end-text" style="font-family: monospace; font-size: 14px;"></p>
+  <button onclick="restartGame()">ИГРАТЬ ЗАНОВО</button>
+</div>
+<div class="ach-toast" id="ach-toast">🏆 Достижение!</div>
+<script>
+  /* ====== АУДИО ====== */
+let actx = null, soundOn = JSON.parse(localStorage.getItem("cas_sound") ?? "true");
+function initAudio() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {} } }
+function toggleSound() {
+  soundOn = !soundOn;
+  localStorage.setItem("cas_sound", JSON.stringify(soundOn));
+  document.getElementById("sound-btn").innerText = soundOn ? "🔊" : "🔇";
+  if (soundOn) { initAudio(); if (actx?.state === "suspended") actx.resume(); sfx("click"); }
+}
+function sfx(type) {
+  if (!soundOn) return;
+  initAudio(); if (!actx) return;
+  if (actx.state === "suspended") actx.resume();
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.connect(g); g.connect(actx.destination);
+  const now = actx.currentTime;
+  if (type === "win") {
+    o.type = "triangle";
+    [523, 659, 784].forEach((f, i) => o.frequency.setValueAtTime(f, now + i * 0.08));
+    g.gain.setValueAtTime(0.15, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    o.start(now); o.stop(now + 0.3);
+  } else if (type === "lose") {
+    o.type = "sawtooth";
+    o.frequency.setValueAtTime(180, now);
+    o.frequency.linearRampToValueAtTime(90, now + 0.2);
+    g.gain.setValueAtTime(0.12, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    o.start(now); o.stop(now + 0.22);
+  } else if (type === "buy") {
+    o.type = "sine";
+    o.frequency.setValueAtTime(600, now);
+    o.frequency.setValueAtTime(900, now + 0.07);
+    g.gain.setValueAtTime(0.15, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    o.start(now); o.stop(now + 0.16);
+  } else {
+    o.type = "square";
+    o.frequency.setValueAtTime(320, now);
+    g.gain.setValueAtTime(0.06, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+    o.start(now); o.stop(now + 0.05);
+  }
+}
+
+/* ====== СОСТОЯНИЕ ====== */
+const DEFAULT_ST = { bal: 5000, debt: 30000, timeLeft: 600, drinkTime: 0, qDate: "",
+  items: { clover: false, dice: false, ace: false, cheese: false, bankruptcy: false, spamtonDeal: false },
+  stats: { plays: 0, wins: 0, loses: 0, biggestWin: 0, allInsWon: 0 },
+  ach: [], secondChance: false };
+let st = Object.assign({}, DEFAULT_ST, JSON.parse(localStorage.getItem("cas_v1") || "{}"));
+st.items = Object.assign({}, DEFAULT_ST.items, st.items || {});
+st.stats = Object.assign({}, DEFAULT_ST.stats, st.stats || {});
+st.ach = st.ach || [];
+let hof = JSON.parse(localStorage.getItem("cas_hof") || "[]");
+let bet = 100, busy = false, gameOver = false, saveTimer = null;
+
+/* ====== ДОСТИЖЕНИЯ ====== */
+const ACH_LIST = [
+  { id: "first_win", name: "🎉 Первая победа", desc: "Выиграть впервые" },
+  { id: "big_win", name: "💎 Крупняк", desc: "Выиграть 10 000+ за раз" },
+  { id: "all_in", name: "🎲 Ва-банк", desc: "Победить после ALL IN" },
+  { id: "streak5", name: "🔥 Серия x5", desc: "5 побед в монетке подряд" },
+  { id: "crash50", name: "🚀 Космонавт", desc: "Долететь до x50 в ракете" },
+  { id: "million", name: "👑 Миллионер", desc: "Накопить 1 000 000" },
+  { id: "debtfree", name: "🕊️ Свобода", desc: "Выплатить весь долг" },
+  { id: "collector", name: "🎯 Коллекционер", desc: "Открыть 3 концовки" },
+  { id: "spamton", name: "🕶️ Спамтон", desc: "Купить что-то у Спамтона" },
+  { id: "hunter", name: "🔨 Охотник", desc: "Убить 10 Спамтонов за игру" }
+];
+function unlockAch(id) {
+  if (!st.ach) st.ach = [];
+  if (st.ach.includes(id)) return;
+  const a = ACH_LIST.find(x => x.id === id);
+  if (!a) return;
+  st.ach.push(id);
+  localStorage.setItem("cas_v1", JSON.stringify(st));
+  showToast(`🏆 ${a.name}`);
+  sfx("win");
+}
+function showToast(text) {
+  const t = document.getElementById("ach-toast");
+  t.innerText = text;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2500);
+}
+
+/* ====== ТАЙМЕР ====== */
+let tickTimer = null;
+function startTick() {
+  if (tickTimer) clearInterval(tickTimer);
+  tickTimer = setInterval(() => {
+    if (gameOver) { clearInterval(tickTimer); tickTimer = null; return; }
+    if (st.drinkTime > 0) st.drinkTime--;
+    if (st.debt > 0) {
+      if (st.timeLeft > 0) st.timeLeft--;
+      if (st.timeLeft <= 0) {
+        if (st.items.bankruptcy && !st.secondChance) {
+          st.secondChance = true; st.timeLeft = 300; st.items.bankruptcy = false;
+          showToast("📖 Руководство по банкротству! +5 минут");
+          save(); return;
+        }
+        showEnd("⏰ КОНЦОВКА: ВРЕМЯ ВЫШЛО", `10 минут истекли, а долг ${st.debt} не выплачен.`);
+      }
+    }
+    updTopUI();
+    scheduleSave();
+  }, 1000);
+}
+
+/* ====== СОХРАНЕНИЕ ====== */
+function scheduleSave() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => { saveTimer = null; localStorage.setItem("cas_v1", JSON.stringify(st)); }, 1500);
+}
+function save() {
+  localStorage.setItem("cas_v1", JSON.stringify(st));
+  document.getElementById("bal").innerText = st.bal;
+  document.getElementById("debt").innerText = st.debt;
+  document.getElementById("bet").innerText = bet;
+  document.getElementById("hof-cnt").innerText = hof.length;
+  updTopUI(); updWinChance();
+  if (st.bal <= 0 && st.debt > 0 && !busy) {
+    if (st.items.bankruptcy && !st.secondChance) {
+      st.secondChance = true; st.items.bankruptcy = false; st.bal = 500;
+      showToast("📖 Руководство по банкротству! +500 монет");
+      save(); return;
+    }
+    showEnd("💀 КОНЦОВКА: БАНКРОТ", "На балансе 0, а долг висит. Охрана выбросила тебя на улицу!");
+  }
+  if (st.bal >= 1000000 && st.debt === 0 && !busy) { unlockAch("million"); showEnd("👑 КОНЦОВКА: КОРОЛЬ КАЗИНО", "Ты накопил 1 000 000 монет!"); }
+}
+
+window.addEventListener("beforeunload", () => { localStorage.setItem("cas_v1", JSON.stringify(st)); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) localStorage.setItem("cas_v1", JSON.stringify(st)); });
+
+function updTopUI() {
+  const dt = document.getElementById("debt-timer");
+  if (st.debt > 0) {
+    const m = String(Math.floor(st.timeLeft / 60)).padStart(2, "0");
+    const s = String(st.timeLeft % 60).padStart(2, "0");
+    dt.innerText = `⏳ Вернуть долг (${st.debt}) за: ${m}:${s}`;
+    dt.style.color = st.timeLeft <= 60 ? "#ef4444" : "#facc15";
+  } else { dt.innerText = "✅ Долгов нет | 👑 Цель: 1 000 000 монет"; dt.style.color = "#4ade80"; }
+  document.getElementById("buff-badge").innerText = st.drinkTime > 0 ? `🍺x2 (${st.drinkTime}с)` : "";
+}
+
+function getWinChance() {
+  const base = 80, ratio = bet / Math.max(1, st.bal + bet);
+  let chance = base - (ratio * 15);
+  if (bet >= 5000) chance -= 8;
+  return Math.max(50, Math.min(90, Math.round(chance)));
+}
+function updWinChance() {
+  const el = document.getElementById("win-chance");
+  if (el) {
+    const c = getWinChance();
+    el.innerText = `(${c}% успех)`;
+    el.style.color = c >= 75 ? "#4ade80" : c >= 60 ? "#facc15" : "#ef4444";
+  }
+}
+
+function chBet(v) {
+  if (busy) return;
+  const maxBet = Math.max(1, st.bal);
+  if (bet + v < 1) return;
+  if (bet + v > maxBet) return msg("❌ Ставка больше баланса!");
+  bet += v; sfx("click"); save();
+}
+function allIn() {
+  if (busy || st.bal <= 0) return;
+  const pct = Math.floor(st.bal * 0.9);
+  if (pct < 1) return msg("❌ Слишком мало для ALL IN!");
+  if (!confirm(`🎲 ALL IN?\n\nСтавка: ${pct} (90% баланса)\nШанс успеха: ${getWinChance()}%\n\nПродолжить?`)) return;
+  bet = pct; sfx("click"); save();
+}
+function canBet() {
+  if (busy) return false;
+  if (st.bal < bet) { sfx("lose"); msg("❌ Не хватает монет!"); return false; }
+  st.bal -= bet; if (st.items.dice) st.bal += Math.floor(bet * 0.25);
+  sfx("click"); save(); return true;
+}
+
+function showEnd(title, text, isSp = false) {
+  if (gameOver) return;
+  gameOver = true;
+  if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+  if (!hof.includes(title)) { hof.push(title); localStorage.setItem("cas_hof", JSON.stringify(hof)); }
+  if (hof.length >= 3) unlockAch("collector");
+  document.getElementById("main-ui").style.display = "none";
+  document.getElementById("modal-box").style.display = "none";
+  document.getElementById("spamton-modal").style.display = "none";
+  document.getElementById("ending-screen").style.display = "block";
+  document.getElementById("end-title").innerText = title;
+  document.getElementById("end-text").innerText = text;
+  if (isSp) { sfx("win"); document.getElementById("spamton-stage").style.display = "block"; document.getElementById("spamton-actor").classList.add("run-away"); }
+}
+
+function restartGame() {
+  if (!confirm("🔄 Начать новую игру? Прогресс сбросится.")) return;
+  st.bal = 5000; st.debt = 30000; st.timeLeft = 600; st.drinkTime = 0;
+  st.items = { clover: false, dice: false, ace: false, cheese: false, bankruptcy: false, spamtonDeal: false };
+  st.stats = { plays: 0, wins: 0, loses: 0, biggestWin: 0, allInsWon: 0 };
+  st.ach = []; st.secondChance = false; gameOver = false; bet = 100;
+  localStorage.setItem("cas_v1", JSON.stringify(st));
+  document.getElementById("ending-screen").style.display = "none";
+  document.getElementById("main-ui").style.display = "block";
+  document.getElementById("spamton-stage").style.display = "none";
+  document.getElementById("spamton-actor").classList.remove("run-away");
+  tab("slots"); startTick(); save(); msg("🔄 Новая игра началась!");
+}
+
+function hardReset() {
+  if (!confirm("🔄 Сбросить ВСЁ (включая рекорды)?")) return;
+  ["cas_v1", "cas_hof", "cas_sound", "cas_sp_record"].forEach(k => localStorage.removeItem(k));
+  location.href = location.href.split('?')[0] + '?reset=' + Date.now();
+}
+
+function repay(v) {
+  if (busy) return;
+  const a = Math.min(v, st.debt, st.bal);
+  if (a <= 0) return msg("💸 Нечего возвращать!");
+  st.bal -= a; st.debt -= a; sfx("buy");
+  if (st.debt === 0) { unlockAch("debtfree"); msg("🎉 ДОЛГ ПОГАШЕН!"); }
+  else msg("💸 Возвращено " + a);
+  save();
+}
+function tryExit() {
+  if (busy) return;
+  if (st.debt > 0) { sfx("lose"); return msg("⛔ Охрана не выпустит с долгом!"); }
+  showEnd("🚶 КОНЦОВКА: ТИХИЙ УХОД", "Ты выплатил долг и ушёл с суммой " + st.bal + " монет.");
+}
+function quest() {
+  const t = new Date().toDateString();
+  if (st.qDate === t) return msg("🎁 Уже получено сегодня!");
+  st.qDate = t; st.bal += 5000; msg("🎁 Бонус +5000!"); sfx("win"); save();
+}
+function tab(id) {
+  if (busy) return msg("⏳ Закончи текущую игру!");
+  sfx("click");
+  document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+  document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+  document.getElementById("p-" + id).classList.add("active");
+  document.getElementById("n-" + id).classList.add("active");
+  if (id === "mines") drawMines(true);
+  if (id === "spamton") buildSpamtonGrid();
+  }
+  function openModal(type) {
+  const box = document.getElementById("modal-box"), body = document.getElementById("mod-body");
+  box.style.display = "block"; sfx("click");
+  if (type === "hof") {
+    document.getElementById("mod-title").innerText = `🏆 ЗАЛ СЛАВЫ (${hof.length}/7)`;
+    const all = ["💀 КОНЦОВКА: БАНКРОТ", "⏰ КОНЦОВКА: ВРЕМЯ ВЫШЛО", "🚶 КОНЦОВКА: ТИХИЙ УХОД", "🕶️ КОНЦОВКА: СДЕЛКА СПАМТОНА", "🚀 КОНЦОВКА: ПОВЕЛИТЕЛЬ НЕБА", "👑 КОНЦОВКА: КОРОЛЬ КАЗИНО", "👥 КОНЦОВКА: МУЛЬТИПЛЕЕР"];
+    body.innerHTML = all.map(e => hof.includes(e) ? `<div style="color:#4ade80; margin:4px 0;">✅ ${e}</div>` : `<div style="color:#666; margin:4px 0;">🔒 ???</div>`).join("");
+  } else if (type === "stats") {
+    document.getElementById("mod-title").innerText = "📊 СТАТИСТИКА";
+    const s = st.stats, winrate = s.plays ? Math.round(s.wins / s.plays * 100) : 0;
+    body.innerHTML = `
+      <div>🎮 Игр: <b>${s.plays}</b> | ✅ Побед: <b>${s.wins}</b> | ❌ Поражений: <b>${s.loses}</b></div>
+      <div>📈 Винрейт: <b>${winrate}%</b> | 💎 Рекорд: <b>${s.biggestWin}</b></div>
+      <hr style="border-color:#333;">
+      <div style="font-size:11px; color:#aaa;">🏆 Достижения: ${st.ach.length}/${ACH_LIST.length}</div>
+      ${ACH_LIST.map(a => `<div style="margin:2px 0; color:${st.ach.includes(a.id) ? '#4ade80' : '#555'};">${st.ach.includes(a.id) ? '✅' : '🔒'} ${a.name}</div>`).join("")}
+    `;
+  } else {
+    document.getElementById("mod-title").innerText = "🏪 МАГАЗИН";
+    body.innerHTML = `
+      <div style="margin:5px 0;">🍺 <b>Выпивка</b> (x2 прибыль на 60с) — <button onclick="buyItem('drink',5000)">5000</button></div>
+      <div style="margin:5px 0;">🍀 <b>Клевер</b> (-50% взрыв) — ${st.items.clover ? "✅" : '<button onclick="buyItem(\'clover\',4000)">4000</button>'}</div>
+      <div style="margin:5px 0;">🎲 <b>Кости</b> (+25% кэшбэк) — ${st.items.dice ? "✅" : '<button onclick="buyItem(\'dice\',8000)">8000</button>'}</div>
+      <div style="margin:5px 0;">🃏 <b>Туз</b> (+15% удачи) — ${st.items.ace ? "✅" : '<button onclick="buyItem(\'ace\',6000)">6000</button>'}</div>
+      <div style="margin:5px 0;">⏰ <b>Часы</b> (+2 мин) — <button onclick="buyItem('time',3000)">3000</button></div>
+      <hr style="border-color:#333;"><button class="b-dark" onclick="exportSave()">💾 Экспорт</button> <button class="b-dark" onclick="importSave()">📥 Импорт</button>
+    `;
+  }
+}
+function closeModal() { document.getElementById("modal-box").style.display = "none"; }
+function buyItem(id, price) {
+  if (st.bal < price) { sfx("lose"); return msg("❌ Не хватает!"); }
+  if (id === "time" && st.debt <= 0) return msg("⏰ Нет долга!");
+  if ((id === "clover" && st.items.clover) || (id === "dice" && st.items.dice) || (id === "ace" && st.items.ace)) return msg("✅ Куплено!");
+  st.bal -= price; sfx("buy");
+  if (id === "drink") st.drinkTime += 60;
+  if (id === "clover") st.items.clover = true;
+  if (id === "dice") st.items.dice = true;
+  if (id === "ace") st.items.ace = true;
+  if (id === "time") st.timeLeft += 120;
+  msg("🛍️ Куплено!"); save(); openModal("shop");
+}
+function exportSave() { navigator.clipboard?.writeText(btoa(JSON.stringify({ st, hof }))).then(() => msg("💾 Скопировано!")); }
+function importSave() {
+  const data = prompt("Вставь код:"); if (!data) return;
+  try {
+    const obj = JSON.parse(atob(data));
+    st = Object.assign({}, DEFAULT_ST, obj.st);
+    st.items = Object.assign({}, DEFAULT_ST.items, st.items || {});
+    st.stats = Object.assign({}, DEFAULT_ST.stats, st.stats || {});
+    st.ach = st.ach || []; hof = obj.hof || [];
+    localStorage.setItem("cas_v1", JSON.stringify(st)); localStorage.setItem("cas_hof", JSON.stringify(hof));
+    msg("📥 Загружено!"); setTimeout(() => location.reload(), 600);
+  } catch(e) { msg("❌ Неверный код!"); }
+}
+
+function openSpamtonShop() {
+  if (busy) return msg("⏳ Закончи игру!");
+  const box = document.getElementById("spamton-modal"), items = document.getElementById("spamton-items");
+  box.style.display = "block"; sfx("click");
+  const sp = st.items || {}; let html = "";
+  if (!sp.cheese) html += `<div class="spamton-item"><div><b>🧀 Сыр</b> (-50% взрыв)</div><button onclick="buySpamtonItem('cheese',5000)">5000</button></div>`;
+  else html += `<div class="spamton-item"><div>🧀 Сыр — ✅</div></div>`;
+  if (!sp.bankruptcy) html += `<div class="spamton-item"><div><b>📖 Руководство</b> (2-й шанс)</div><button onclick="buySpamtonItem('bankruptcy',8000)">8000</button></div>`;
+  else html += `<div class="spamton-item"><div>📖 Руководство — ✅</div></div>`;
+  if (!sp.spamtonDeal) html += `<div class="spamton-item" style="border:1px solid #ef4444;"><div><b>🕶️ Сделка</b> (Концовка)</div><button class="b-red" onclick="buySpamtonItem('spamtonDeal',5000)">5000</button></div>`;
+  else html += `<div class="spamton-item"><div>🕶️ Сделка — ✅</div></div>`;
+  items.innerHTML = html;
+}
+function closeSpamtonShop() { document.getElementById("spamton-modal").style.display = "none"; }
+function buySpamtonItem(id, price) {
+  if (st.bal < price) { sfx("lose"); return msg("🕶️ НЕТ [КРОМЕРОВ]!"); }
+  st.bal -= price; sfx("buy");
+  if (id === "cheese") st.items.cheese = true;
+  if (id === "bankruptcy") st.items.bankruptcy = true;
+  if (id === "spamtonDeal") { st.items.spamtonDeal = true; showEnd("🕶️ КОНЦОВКА: СДЕЛКА СПАМТОНА", "СПАМТОН: спасибо!\n*Убежал с монетами*", true); unlockAch("spamton"); return; }
+  unlockAch("spamton"); msg("🛍️ Куплено!"); save(); openSpamtonShop();
+}
+
+function spin(silent = false) {
+  if (!canBet()) return; busy = true;
+  const it = ["🍒", "🍋", "🍇", "💎", "7️⃣"]; let t = 0;
+  [1,2,3].forEach(i => document.getElementById("s" + i).classList.add("spin"));
+  const iv = setInterval(() => {
+    for (let i = 1; i <= 3; i++) document.getElementById("s" + i).innerText = it[Math.floor(Math.random() * 5)];
+    if (++t > 10) {
+      clearInterval(iv); busy = false;
+      [1,2,3].forEach(i => document.getElementById("s" + i).classList.remove("spin"));
+      const a = document.getElementById("s1").innerText, b = document.getElementById("s2").innerText, c = document.getElementById("s3").innerText;
+      let w = 0; if (a===b && b===c) w = a==="7️⃣" ? bet*20 : bet*6; else if (a===b || b===c || a===c) w = Math.floor(bet*1.5);
+      const got = addWin(w); if (!silent) msg(got ? "🎰 +" + got : "🎰 Мимо!");
+    }
+  }, 60);
+}
+async function autoSpin() {
+  if (busy) return;
+  for (let i = 0; i < 10; i++) {
+    if (st.bal < bet) { msg("❌ Нет монет!"); break; }
+    await new Promise(res => { spin(true); const c = setInterval(() => { if (!busy) { clearInterval(c); res(); } }, 100); });
+  }
+  msg("🎰 Автоспин готов!");
+      }
+  function playPlinko() {
+  if (!canBet()) return;
+  const mults = [5, 2, 0.5, 0.2, 0.5, 2, 5]; let pos = 3;
+  for (let i = 0; i < 6; i++) pos += Math.random() < 0.5 ? -0.5 : 0.5;
+  let idx = Math.max(0, Math.min(6, Math.round(pos))), m = mults[idx];
+  document.getElementById("pl-ball").innerText = `🟢 Слот №${idx+1} (x${m})`;
+  document.querySelectorAll("#pl-slots span").forEach((s, i) => s.classList.toggle("hit", i === idx));
+  const got = addWin(Math.floor(bet * m)); msg(got ? "🟢 +" + got : "🟢 Мимо!");
+}
+
+let mines = [], mOpen = 0; const mMult = [1, 1.5, 2.5, 3.5, 5, 7, 12];
+function drawMines(lock) {
+  const g = document.getElementById("m-grid"); g.innerHTML = "";
+  for (let i = 0; i < 9; i++) {
+    const b = document.createElement("button"); b.className = "cell"; b.innerText = "❓"; b.disabled = lock;
+    b.onclick = () => {
+      b.disabled = true;
+      if (mines.includes(i)) { b.innerText="💣"; b.style.background="#ef4444"; busy=false; sfx("lose"); msg("💥 Мина!"); document.getElementById("m-cash").style.display="none"; document.getElementById("m-start").style.display="inline-block"; save(); }
+      else { b.innerText="💎"; b.style.background="#16a34a"; mOpen++; sfx("click"); const w = Math.floor(bet*mMult[mOpen]); document.getElementById("m-win").innerText=w; document.getElementById("m-cash").style.display="inline-block"; msg("💎 x"+mMult[mOpen]); if(mOpen===6) cashMines(); }
+    };
+    g.appendChild(b);
+  }
+}
+function startMines() { if (!canBet()) return; busy = true; mOpen = 0; mines = []; while(mines.length<3){ const r=Math.floor(Math.random()*9); if(!mines.includes(r)) mines.push(r); } drawMines(false); document.getElementById("m-start").style.display="none"; msg("Выбирай!"); }
+function cashMines() { const got = addWin(Math.floor(bet*mMult[mOpen])); busy = false; msg("💰 +" + got); document.getElementById("m-cash").style.display="none"; document.getElementById("m-start").style.display="inline-block"; drawMines(true); }
+
+let pStep = 0; const pMult = [1, 1.8, 3.2, 6, 11, 20];
+function startPeng() { if (!canBet()) return; busy = true; pStep = 0; document.getElementById("p-start").style.display="none"; document.getElementById("p-btns").style.display="block"; document.getElementById("p-cash").style.display="none"; document.getElementById("peng-info").innerText = "🐧 Шаг 0/5 (x1.0)"; }
+function stepPeng() { if (Math.random()<0.45) { busy=false; sfx("lose"); msg("🌊 Провалился!"); document.getElementById("p-btns").style.display="none"; document.getElementById("p-start").style.display="inline-block"; save(); } else { pStep++; sfx("click"); const w = Math.floor(bet*pMult[pStep]); document.getElementById("peng-info").innerText=`🐧 Шаг ${pStep}/5 (x${pMult[pStep]})`; document.getElementById("p-win").innerText=w; document.getElementById("p-cash").style.display="inline-block"; if(pStep===5) cashPeng(); } }
+function cashPeng() { const got = addWin(Math.floor(bet*pMult[pStep])); busy = false; msg("💰 +" + got); document.getElementById("p-btns").style.display="none"; document.getElementById("p-start").style.display="inline-block"; }
+
+function playRoul(c) { if (!canBet()) return; const n = Math.floor(Math.random()*37), col = n===0?"zero":(n%2===0?"black":"red"); document.getElementById("r-res").innerText = `🎡 ${n} (${col==="zero"?"Зеро":col==="red"?"Красное":"Чёрное"})`; const got = addWin(c===col?(c==="zero"?bet*35:bet*2):0); msg(got ? "🎡 +" + got : "🎡 Мимо!"); }
+
+let cMult = 1.0, cTimer;
+function startCrash() {
+  if (!canBet()) return; busy = true; cMult = 1.0; document.getElementById("c-start").style.display="none"; document.getElementById("c-cash").style.display="inline-block";
+  cTimer = setInterval(() => {
+    let risk = 0.08; if (st.items.cheese) risk = 0.04; else if (st.items.clover) risk = 0.06;
+    if (Math.random() < risk + cMult * 0.005) { clearInterval(cTimer); busy = false; sfx("lose"); document.getElementById("c-mult").innerText = `💥 БУМ x${cMult.toFixed(1)}`; msg("💥 Взрыв!"); document.getElementById("c-cash").style.display="none"; document.getElementById("c-start").style.display="inline-block"; save(); return; }
+    cMult = Math.min(100, +(cMult + (cMult < 5 ? 0.2 : cMult < 20 ? 0.8 : 2.5)).toFixed(1));
+    document.getElementById("c-mult").innerText = `🚀 x${cMult}`; document.getElementById("c-win").innerText = Math.floor(bet * cMult);
+    if (cMult >= 50) unlockAch("crash50");
+    if (cMult >= 100) { clearInterval(cTimer); busy = false; showEnd("🚀 КОНЦОВКА: ПОВЕЛИТЕЛЬ НЕБА", "Ты улетел в космос!"); }
+  }, 350);
+}
+function cashCrash() { clearInterval(cTimer); const got = addWin(Math.floor(bet*cMult)); busy = false; msg("💰 +" + got); document.getElementById("c-cash").style.display="none"; document.getElementById("c-start").style.display="inline-block"; }
+
+let pSum = 0, dSum = 0; const card = () => Math.min(10, Math.floor(Math.random()*13)+1);
+function startBJ() { if (!canBet()) return; busy = true; pSum = card()+card()+(st.items.ace?2:0); dSum = card(); document.getElementById("bj-p").innerText=pSum; document.getElementById("bj-d").innerText=dSum+" + ?"; document.getElementById("bj-start").style.display="none"; document.getElementById("bj-btns").style.display="block"; if(pSum>=21) standBJ(); }
+function hitBJ() { pSum += card(); document.getElementById("bj-p").innerText = pSum; if (pSum > 21) { busy=false; sfx("lose"); msg("🃏 Перебор!"); document.getElementById("bj-btns").style.display="none"; document.getElementById("bj-start").style.display="inline-block"; save(); } }
+function standBJ() { while(dSum<17) dSum+=card(); document.getElementById("bj-d").innerText=dSum; busy=false; if(dSum>21||pSum>dSum) msg("🃏 +" + addWin(bet*2)); else if(pSum===dSum) msg("🃏 Ничья! +" + addWin(bet)); else { sfx("lose"); msg("🃏 Дилер победил!"); } document.getElementById("bj-btns").style.display="none"; document.getElementById("bj-start").style.display="inline-block"; save(); }
+
+function updDice() { const v = document.getElementById("d-rng").value; document.getElementById("d-ch").innerText = v; document.getElementById("d-mu").innerText = "x" + (95/v).toFixed(2); }
+function playDice() { if (!canBet()) return; const v = +document.getElementById("d-rng").value, r = Math.random()*100; if (r <= v) msg(`🎲 ${r.toFixed(1)}! +${addWin(Math.floor(bet*(95/v)))}`); else { sfx("lose"); msg(`🎲 ${r.toFixed(1)}! Мимо.`); save(); } }
+
+function playWheel() {
+  if (!canBet()) return; busy = true; const sec = [{t:"💀 x0",m:0},{t:"✨ x1.5",m:1.5},{t:"🔥 x2.0",m:2},{t:"💎 x5.0",m:5},{t:"👑 x15",m:15},{t:"🗑️ x0.5",m:0.5}]; let k = 0;
+  const iv = setInterval(() => { const pick = sec[Math.floor(Math.random()*sec.length)]; document.getElementById("w-res").innerText = "🎯 " + pick.t; if (++k > 12) { clearInterval(iv); busy = false; const got = addWin(Math.floor(bet*pick.m)); msg(got ? "🎯 +" + got : "🎯 Пусто!"); } }, 80);
+}
+
+let cnStreak = 0;
+function flipCoin(side) { if (cnStreak === 0 && !canBet()) return; busy = true; const res = Math.random() < 0.5 ? "Орёл" : "Решка"; if (res === side) { cnStreak++; sfx("click"); const w = Math.floor(bet * Math.pow(1.9, cnStreak)); document.getElementById("cn-info").innerText = `🪙 ${res}! Серия: ${cnStreak}`; document.getElementById("cn-win").innerText = w; document.getElementById("cn-cash").style.display = "inline-block"; msg("🪙 Угадал!"); if (cnStreak >= 5) unlockAch("streak5"); save(); } else { cnStreak = 0; busy = false; sfx("lose"); document.getElementById("cn-info").innerText = `💥 ${res}! Сгорело.`; document.getElementById("cn-cash").style.display = "none"; msg("🪙 Мимо!"); save(); } }
+function cashCoin() { const got = addWin(Math.floor(bet * Math.pow(1.9, cnStreak))); cnStreak = 0; busy = false; document.getElementById("cn-cash").style.display = "none"; document.getElementById("cn-info").innerText = "🪙 Серия: 0 (x1.0)"; msg("💰 +" + got); }
+
+function playCup(idx) { if (!canBet()) return; const b = Math.floor(Math.random()*3); if (idx === b) msg("🥤 +" + addWin(Math.floor(bet*2.8))); else { sfx("lose"); msg(`🥤 Пусто! Было в №${b+1}`); save(); } }
+
+let twLvl = 0; const twMult = [1, 1.4, 2.1, 3.5, 6.5, 15];
+function startTower() { if (!canBet()) return; busy = true; twLvl = 0; document.getElementById("tw-start").style.display="none"; document.getElementById("tw-btns").style.display="block"; document.getElementById("tw-cash").style.display="none"; document.getElementById("tw-info").innerText = "🗼 Этаж 0/5 (x1.0)"; }
+function stepTower() { if (Math.random() < 0.34) { busy = false; sfx("lose"); msg("💥 Ловушка!"); document.getElementById("tw-btns").style.display="none"; document.getElementById("tw-start").style.display="inline-block"; save(); } else { twLvl++; sfx("click"); const w = Math.floor(bet*twMult[twLvl]); document.getElementById("tw-info").innerText = `🗼 Этаж ${twLvl}/5 (x${twMult[twLvl]})`; document.getElementById("tw-win").innerText = w; document.getElementById("tw-cash").style.display="inline-block"; if (twLvl===5) cashTower(); } }
+function cashTower() { const got = addWin(Math.floor(bet*twMult[twLvl])); busy = false; msg("💰 +" + got); document.getElementById("tw-btns").style.display="none"; document.getElementById("tw-start").style.display="inline-block"; }
+
+let pkHand = [], pkHold = [false,false,false,false,false]; const ranks = ["2","3","4","5","6","7","8","9","10","J","Q","K","A"]; const suits = ["♠","♥","♦","♣"];
+const rndCard = () => ({ r: ranks[Math.floor(Math.random()*13)], s: suits[Math.floor(Math.random()*4)] });
+function renderPoker(canHold) { const row = document.getElementById("pk-row"); row.innerHTML = ""; pkHand.forEach((c, i) => { const d = document.createElement("div"); d.className = "p-card" + (pkHold[i] ? " held" : "") + (c.s==="♥"||c.s==="♦"?" red":""); d.innerText = c.r + c.s; if (canHold) d.onclick = () => { pkHold[i] = !pkHold[i]; renderPoker(true); }; row.appendChild(d); }); }
+function dealPoker() { if (!canBet()) return; busy = true; pkHold = [false,false,false,false,false]; pkHand = [rndCard(),rndCard(),rndCard(),rndCard(),rndCard()]; renderPoker(true); document.getElementById("pk-deal").style.display="none"; document.getElementById("pk-draw").style.display="inline-block"; msg("Выбери карты!"); }
+function drawPoker() { for (let i = 0; i < 5; i++) if (!pkHold[i]) pkHand[i] = rndCard(); renderPoker(false); busy = false; document.getElementById("pk-draw").style.display="none"; document.getElementById("pk-deal").style.display="inline-block"; const got = addWin(Math.floor(bet * evalPoker(pkHand))); msg(got ? `♠️ +${got}` : "♠️ Пусто!"); }
+function evalPoker(hand) { const cnt = {}; hand.forEach(c => cnt[c.r] = (cnt[c.r]||0)+1); const vals = Object.values(cnt).sort((a,b)=>b-a); const flush = hand.every(c => c.s === hand[0].s); const rankVals = hand.map(c => ranks.indexOf(c.r)).sort((a,b)=>a-b); let straight = true; for (let i = 1; i < 5; i++) if (rankVals[i] !== rankVals[i-1]+1) { straight = false; break; } const royal = straight && rankVals[0] === 8; if (royal && flush) return 50; if (straight && flush) return 25; if (vals[0] === 4) return 20; if (vals[0] === 3 && vals[1] === 2) return 12; if (flush) return 8; if (straight) return 6; if (vals[0] === 3) return 3; if (vals[0] === 2 && vals[1] === 2) return 2; if (vals[0] === 2 || st.items.ace) return 1.2; return 0; }
+
+function playHigh() { if (!canBet()) return; if (Math.random() < 0.25) msg("💎 ДЖЕКПОТ! +" + addWin(Math.floor(bet * 4.5))); else { sfx("lose"); msg("💎 Мимо!"); save(); } }
+
+/* ====== УБЕЙ СПАМТОНА ====== */
+let spActive = false, spTimer = null, spSpawnTimer = null, spScore = 0, spTime = 30, spRecord = +(localStorage.getItem("cas_sp_record") || 0), spKilled = 0;
+function buildSpamtonGrid() {
+  const g = document.getElementById("sp-grid"); if (!g) return; g.innerHTML = "";
+  for (let i = 0; i < 9; i++) {
+    const hole = document.createElement("div"); hole.className = "cell spamton-hole"; hole.innerText = "🕳️";
+    hole.onclick = () => hitSpamton(hole); g.appendChild(hole);
+  }
+  document.getElementById("sp-record").innerText = spRecord;
+}
+function startSpamtonGame() {
+  if (spActive || !canBet()) return;
+  busy = true; spActive = true; spScore = 0; spTime = 30; spKilled = 0;
+  document.getElementById("sp-score").innerText = "0"; document.getElementById("sp-time").innerText = "30";
+  document.getElementById("sp-start").style.display = "none"; document.getElementById("sp-cash").style.display = "none";
+  buildSpamtonGrid();
+  spTimer = setInterval(() => { spTime--; document.getElementById("sp-time").innerText = spTime; if (spTime <= 0) endSpamtonGame(); }, 1000);
+  spawnSpamton(); spSpawnTimer = setInterval(spawnSpamton, 700);
+}
+function spawnSpamton() {
+  if (!spActive) return;
+  const holes = document.querySelectorAll("#sp-grid .spamton-hole");
+  holes.forEach(h => { if (h.innerText === "🕶️") { h.innerText = "🕳️"; h.style.background = "#1a1a1a"; } });
+  const hole = holes[Math.floor(Math.random() * 9)]; if (!hole) return;
+  hole.innerText = "🕶️"; hole.style.background = "#2a0a2a";
+  setTimeout(() => { if (hole.innerText === "🕶️") { hole.innerText = "🕳️"; hole.style.background = "#1a1a1a"; } }, 1200);
+}
+function hitSpamton(hole) {
+  if (!spActive) return;
+  if (hole.innerText === "🕶️") {
+    spScore += Math.floor(bet * 0.5); spKilled++; hole.innerText = "💥"; hole.style.background = "#ef4444"; sfx("click");
+    document.getElementById("sp-score").innerText = spScore; if (spKilled >= 10) unlockAch("hunter");
+    setTimeout(() => { if (hole.innerText === "💥") { hole.innerText = "🕳️"; hole.style.background = "#1a1a1a"; } }, 200);
+  } else { hole.style.background = "#333"; setTimeout(() => hole.style.background = "#1a1a1a", 100); }
+}
+function endSpamtonGame() {
+  spActive = false; busy = false; clearInterval(spTimer); clearInterval(spSpawnTimer);
+  document.getElementById("sp-start").style.display = "inline-block"; document.getElementById("sp-cash").style.display = "inline-block"; document.getElementById("sp-win").innerText = spScore;
+  if (spScore > spRecord) { spRecord = spScore; localStorage.setItem("cas_sp_record", spRecord); document.getElementById("sp-record").innerText = spRecord; msg("🏆 НОВЫЙ РЕКОРД! " + spScore); }
+  else msg("🔨 Охота окончена! Выбито: " + spScore);
+}
+function cashSpamtonGame() {
+  if (spActive || spScore <= 0) { msg("❌ Нечего забирать!"); return; }
+  st.bal += spScore; msg("💰 +" + spScore); spScore = 0;
+  document.getElementById("sp-cash").style.display = "none"; document.getElementById("sp-win").innerText = "0"; save();
+}
+
+/* ====== ПОКЕР С СЕМЁНОМ ====== */
+let semPot = 0, semMyHand = [], semBotHand = [], semStage = 0, semMyBet = 0;
+function startSemion() {
+  if (!canBet()) return;
+  busy = true; semPot = bet * 2; semMyBet = bet; semStage = 1;
+  semMyHand = [rndCard(), rndCard()]; semBotHand = [rndCard(), rndCard()];
+  document.getElementById("semion-pot").innerText = semPot;
+  document.getElementById("semion-hand").innerHTML = `<div class="p-card hidden-card">?</div><div class="p-card hidden-card">?</div>`;
+  document.getElementById("semion-mine").innerText = semMyHand.map(c => c.r + c.s).join(" | ");
+  document.getElementById("semion-status").innerText = "Семён: 'Ну что, вскрываемся?'";
+  document.getElementById("semion-start").style.display = "none";
+  document.getElementById("semion-actions").style.display = "block";
+  sfx("click");
+}
+function semionAction(action) {
+  if (action === "fold") {
+    busy = false; document.getElementById("semion-actions").style.display = "none";
+    document.getElementById("semion-start").style.display = "inline-block";
+    document.getElementById("semion-status").innerText = "Семён: 'Пас? Ну и ладно.'";
+    msg("🕴️ Семён забирает банк."); save(); return;
+  }
+  const extra = action === "raise" ? 100 : 0;
+  if (action === "raise") {
+    if (st.bal < extra) { msg("❌ Нет на рейз!"); return; }
+    st.bal -= extra; semPot += extra; semMyBet += extra;
+    document.getElementById("semion-pot").innerText = semPot;
+  }
+  busy = false; document.getElementById("semion-actions").style.display = "none";
+  document.getElementById("semion-hand").innerHTML = semBotHand.map(c => `<div class="p-card ${c.s==="♥"||c.s==="♦"?"red":""}">${c.r+c.s}</div>`).join("");
+  const myScore = evalPoker(semMyHand), botScore = evalPoker(semBotHand);
+  if (myScore > botScore) { st.bal += semPot; msg(`🏆 Ты победил Семёна! +${semPot}`); document.getElementById("semion-status").innerText = "Семён: 'Тебе повезло.'"; }
+  else if (myScore === botScore) { st.bal += semMyBet; msg("🤝 Ничья. Ставка возвращена."); document.getElementById("semion-status").innerText = "Семён: 'Бывает.'"; }
+  else { msg("🕴️ Семён победил!"); document.getElementById("semion-status").innerText = "Семён: 'Учись, студент!'"; }
+  document.getElementById("semion-start").style.display = "inline-block";
+  save();
+  }
+  function addWin(amount) {
+  st.stats.plays++;
+  if (amount <= 0) { st.stats.loses++; sfx("lose"); return 0; }
+  st.stats.wins++;
+  if (amount > st.stats.biggestWin) st.stats.biggestWin = amount;
+  const mult = st.drinkTime > 0 ? 2 : 1;
+  const total = Math.floor(amount * mult);
+  st.bal += total;
+  if (total >= 10000) unlockAch("big_win");
+  if (st.stats.wins === 1) unlockAch("first_win");
+  sfx("win"); save(); return total;
+}
+function msg(t) {
+  const el = document.getElementById("msg");
+  el.innerText = t;
+  el.style.color = t.includes("❌") || t.includes("Мимо") || t.includes("💥") || t.includes("Семён") ? "#ef4444" : "#4ade80";
+}
+
+let mp = { active: false, channel: null, myScore: 0, oppScore: 0, role: null };
+function openMultiplayer() {
+  if (!("BroadcastChannel" in window)) return msg("❌ Браузер не поддерживает мультиплеер");
+  const box = document.getElementById("modal-box"), body = document.getElementById("mod-body");
+  box.style.display = "block"; box.style.borderColor = "#a855f7"; sfx("click");
+  document.getElementById("mod-title").innerText = "👥 МУЛЬТИПЛЕЕР (2 вкладки)";
+  body.innerHTML = `
+    <div style="font-size:11px; color:#aaa; margin-bottom:8px;">Открой игру во второй вкладке → «Создать» в одной, «Присоединиться» в другой.</div>
+    <button onclick="mpCreate()">➕ Создать</button>
+    <button class="b-blue" onclick="mpJoin()">🔗 Присоединиться</button>
+    <button class="b-red" onclick="mpLeave()">❌ Выйти</button>
+    <hr style="border-color:#333; margin:8px 0;">
+    <div id="mp-status" style="font-size:12px; min-height:40px;">Статус: не подключён</div>
+    <div id="mp-game" style="display:none; margin-top:8px;">
+      <div style="font-size:13px; margin-bottom:6px;">🎲 Кто больше выиграет за спин?</div>
+      <button class="b-green" onclick="mpPlay()">СДЕЛАТЬ СПИН</button>
+      <div id="mp-score" style="font-size:12px; margin-top:6px;"></div>
+    </div>
+  `;
+}
+function mpCreate() {
+  if (mp.channel) mp.channel.close();
+  mp.channel = new BroadcastChannel("cas_mp");
+  mp.active = true; mp.role = "host"; mp.myScore = 0; mp.oppScore = 0;
+  document.getElementById("mp-status").innerText = "✅ Комната создана. Ждём игрока 2...";
+  document.getElementById("mp-game").style.display = "block";
+  mp.channel.onmessage = (e) => {
+    if (e.data.type === "join") document.getElementById("mp-status").innerText = "✅ Игрок 2 подключился!";
+    else if (e.data.type === "bet") { mp.oppScore = e.data.score; mpCheckResult(); }
+  };
+}
+function mpJoin() {
+  if (mp.channel) mp.channel.close();
+  mp.channel = new BroadcastChannel("cas_mp");
+  mp.active = true; mp.role = "guest"; mp.myScore = 0; mp.oppScore = 0;
+  mp.channel.postMessage({ type: "join" });
+  document.getElementById("mp-status").innerText = "✅ Подключено!";
+  document.getElementById("mp-game").style.display = "block";
+  mp.channel.onmessage = (e) => {
+    if (e.data.type === "bet") { mp.oppScore = e.data.score; mpCheckResult(); }
+  };
+}
+function mpLeave() {
+  if (mp.channel) mp.channel.close();
+  mp.active = false;
+  const st2 = document.getElementById("mp-status"); if (st2) st2.innerText = "❌ Отключено";
+  const gm = document.getElementById("mp-game"); if (gm) gm.style.display = "none";
+}
+function mpPlay() {
+  if (!mp.active || busy || !canBet()) return;
+  mp.myScore = Math.floor(Math.random() * bet * 3);
+  st.bal += mp.myScore; save();
+  mp.channel?.postMessage({ type: "bet", score: mp.myScore });
+  document.getElementById("mp-status").innerText = `🎲 Твой выигрыш: ${mp.myScore}. Ждём соперника...`;
+  mpCheckResult();
+}
+function mpCheckResult() {
+  if (!mp.myScore || !mp.oppScore) return;
+  const me = mp.myScore, opp = mp.oppScore;
+  const result = me > opp ? "🏆 Ты победил!" : me < opp ? "❌ Ты проиграл" : "🤝 Ничья";
+  const sc = document.getElementById("mp-score"); if (sc) sc.innerText = `Ты: ${me} | Соперник: ${opp}\n${result}`;
+  if (me > opp) { st.bal += Math.floor(bet * 2); save(); }
+  mp.myScore = 0; mp.oppScore = 0;
+}
+
+let touchX = 0;
+const tabs = ["slots","plinko","mines","peng","roul","crash","bj","dice","wheel","coin","cups","tower","poker","semion","high","spamton"];
+document.addEventListener("touchstart", e => touchX = e.touches[0].clientX, {passive:true});
+document.addEventListener("touchend", e => {
+  if (busy) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) < 60) return;
+  const cur = tabs.findIndex(t => document.getElementById("p-"+t)?.classList.contains("active"));
+  if (cur < 0) return;
+  const next = (cur + (dx < 0 ? 1 : -1) + tabs.length) % tabs.length;
+  tab(tabs[next]);
+}, {passive:true});
+
+document.getElementById("sound-btn").innerText = soundOn ? "🔊" : "🔇";
+buildSpamtonGrid();
+startTick();
+save();
+updWinChance();
+</script>
+</body>
+</html>
